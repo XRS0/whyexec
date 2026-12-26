@@ -143,16 +143,53 @@ func (in inspector) find(name string) candidate {
 	return candidate{path: name, absent: true, problem: "not found on PATH"}
 }
 
+type traceStep struct {
+	kind, detail string
+}
+
+type traceResult struct {
+	name    string
+	steps   []traceStep
+	summary string
+	code    int
+}
+
+func (in inspector) trace(name string, out io.Writer) int {
+	r := in.explain(name)
+	style := terminalStyle(out)
+	fmt.Fprintf(out, "%swhyexec%s  %s\n", style.bold, style.reset, r.name)
+	for depth, step := range r.steps {
+		tone := style.gray
+		if step.kind == "blocked" {
+			tone = style.bold
+		}
+		fmt.Fprintf(out, "  %s%s↳ %-10s%s %s\n", strings.Repeat("  ", depth), tone, step.kind, style.reset, step.detail)
+	}
+	fmt.Fprintf(out, "\n%s%s%s\n", style.bold, r.summary, style.reset)
+	return r.code
+}
+
+func (r traceResult) web(demo bool) webReport {
+	report := webReport{
+		Tool: "whyexec", Title: "Command trace", Context: r.name, Summary: r.summary, Demo: demo,
+		Columns: []string{"Step", "Path or target"},
+	}
+	for _, s := range r.steps {
+		report.Rows = append(report.Rows, []string{s.kind, s.detail})
+	}
+	return report
+}
+
 // The environment launcher is a side branch: check the launcher itself
 // before looking for the program it would dispatch to.
-func (in inspector) trace(name string, out io.Writer) int {
-	fmt.Fprintf(out, "whyexec  %s\n", visible(name))
-	depth := 0
-	line := func(kind, detail string) {
-		fmt.Fprintf(out, "  %s↳ %-10s %s\n", strings.Repeat("  ", depth), kind, detail)
-		depth++
+func (in inspector) explain(name string) traceResult {
+	result := traceResult{name: visible(name)}
+	line := func(kind, detail string) { result.steps = append(result.steps, traceStep{kind, detail}) }
+	finish := func(code int, msg string) traceResult {
+		result.code = code
+		result.summary = msg
+		return result
 	}
-	fail := func(code int, msg string) int { fmt.Fprintln(out, "\n"+msg); return code }
 	scripts := make(map[string]bool)
 	remaining := maxHops
 	interpreter := false
@@ -162,7 +199,7 @@ func (in inspector) trace(name string, out io.Writer) int {
 		for _, link := range c.links {
 			remaining--
 			if remaining < 0 {
-				return fail(2, "Unknown: more than 32 transitions.")
+				return finish(2, "Unknown: more than 32 transitions.")
 			}
 			line("symlink", visible(link.from)+" → "+visible(link.to))
 		}
@@ -173,47 +210,47 @@ func (in inspector) trace(name string, out io.Writer) int {
 				label = "Broken interpreter"
 			}
 			if c.absent {
-				return fail(1, label+": "+visible(filepath.Base(c.path))+" is missing.")
+				return finish(1, label+": "+visible(filepath.Base(c.path))+" is missing.")
 			}
 			if c.problem == "symlink limit exceeded" {
-				return fail(2, "Unknown: more than 32 transitions.")
+				return finish(2, "Unknown: more than 32 transitions.")
 			}
-			return fail(1, label+": "+c.problem+".")
+			return finish(1, label+": "+c.problem+".")
 		}
 		line("executable", visible(c.path))
 		b, err := c.file.header()
 		if err != nil {
-			return fail(2, "Cannot inspect header: "+visible(err.Error()))
+			return finish(2, "Cannot inspect header: "+visible(err.Error()))
 		}
 		if bin := binaryFormat(b); bin != "" {
 			line("format", bin)
 			if envProgram == "" {
-				return fail(0, "No obvious path or interpreter problem.")
+				return finish(0, "No obvious path or interpreter problem.")
 			}
 			name = envProgram
 			envProgram = ""
 			line("PATH", visible(name))
 			remaining--
 			if remaining < 0 {
-				return fail(2, "Unknown: more than 32 transitions.")
+				return finish(2, "Unknown: more than 32 transitions.")
 			}
 			continue
 		}
 		if envProgram != "" {
-			return fail(2, "Unknown: env itself is not a recognized executable binary.")
+			return finish(2, "Unknown: env itself is not a recognized executable binary.")
 		}
 		if scripts[c.path] {
-			return fail(1, "Broken interpreter: script cycle.")
+			return finish(1, "Broken interpreter: script cycle.")
 		}
 		scripts[c.path] = true
 		s := parseHeader(b)
 		if s.problem != "" {
-			return fail(s.code, s.problem)
+			return finish(s.code, s.problem)
 		}
 		line("shebang", visible(s.path))
 		remaining--
 		if remaining < 0 {
-			return fail(2, "Unknown: more than 32 transitions.")
+			return finish(2, "Unknown: more than 32 transitions.")
 		}
 		name, envProgram = s.path, s.program
 		interpreter = true

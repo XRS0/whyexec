@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>{{.Title}} · {{.Tool}}</title>
+<style>
+@font-face{font-family:Jakarta;src:url("{{.Sans}}") format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:Jet;src:url("{{.Mono}}") format("woff2");font-weight:100 800;font-display:swap}
+*{box-sizing:border-box}
+:root{--base:#1c1c1c;--ink:#f5f5f5;--dim:#bdbdbd;--line:#ffffff1a;--top:inset 0 1px .5px #ffffff38,inset 0 -1px .5px #ffffff12,inset 1px 0 .5px #ffffff1a,inset -1px 0 .5px #ffffff1a;--code:Jet,ui-monospace,monospace;color:var(--ink);background:var(--base);font:500 14px/1.55 Jakarta,-apple-system,sans-serif;scrollbar-color:#666 transparent;scrollbar-width:thin}
+::selection{color:#141414;background:#e4e4e4}
+body{margin:0;padding:16px;display:grid;grid-template-columns:214px minmax(0,1fr);gap:clamp(20px,3vw,64px);min-height:100dvh}
+svg{display:block;flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+button,input{font:inherit;color:inherit;border:0;background:none}
+button,a,summary{cursor:pointer}a{color:inherit;text-underline-offset:4px}
+button{font-weight:600;display:inline-flex;gap:10px;align-items:center;text-align:left;justify-content:center;padding:10px 14px;border-radius:13px;transition:background-color .16s,box-shadow .16s,scale .14s}
+button:hover{background-color:#ffffff0d}
+button:active{scale:.98}
+:focus-visible,.search:focus-within{outline:2px solid #eee;outline-offset:3px}
+button.primary{color:#161616;background:linear-gradient(155deg,#fff,#eaeaea 68%,#cacaca);box-shadow:inset 0 1px 0 white,0 3px 7px -2px #1119}
+button.primary:hover{background:#fff}
+[hidden]{display:none!important}
+.glass{background:radial-gradient(160px 90px at var(--mx,0) var(--my,0),#ffffff0a,transparent),linear-gradient(155deg,#ffffff07,transparent 46%),#262626dc;backdrop-filter:blur(16px);box-shadow:var(--top),0 14px 31px -21px #000c}
+aside{position:sticky;top:16px;align-self:start;display:flex;flex-direction:column;padding:14px;border-radius:24px;height:calc(100dvh - 32px);min-height:340px}
+aside.glass{background-color:#222222ed}
+.brand{display:flex;gap:11px;align-items:center;font-size:17px;letter-spacing:-.035em;font-weight:750;padding:10px 10px 32px}
+.brand svg{width:26px;height:26px;stroke-width:1.8}
+nav{display:grid;gap:4px}
+nav button,aside .tail>*{justify-content:flex-start;font-size:13px;color:var(--dim);padding:11px 12px}
+nav button[aria-pressed=true]{background:linear-gradient(155deg,#ffffff0d,transparent),#383838;color:white;box-shadow:var(--top),0 6px 10px -6px #111b}
+.tail{margin-top:auto;display:grid}
+.tail a{display:flex;align-items:center;gap:10px;text-decoration:none}
+.tail a:hover{color:white}
+.tail small{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);margin-top:9px;padding-top:17px;font-size:12px}
+main{min-width:0;max-width:1160px;width:100%;margin:0 auto;padding:30px clamp(5px,2.5vw,56px) 32px 0;align-self:start}
+header,.toolbar,footer,.section-head{display:flex;justify-content:space-between;gap:16px;align-items:center}
+h1,h2,p,pre{margin:0}
+h1{letter-spacing:-.038em;font-size:clamp(26px,2.7vw,38px);font-weight:700;line-height:1.2}
+h2{font-size:19px;font-weight:650;letter-spacing:-.02em;overflow-wrap:anywhere}
+.context{font-family:var(--code);font-size:13px;color:var(--dim);margin-top:10px;overflow-wrap:anywhere;white-space:pre-wrap}
+header button{flex:none}
+.toolbar{margin:35px 0 16px}
+.search{display:flex;align-items:center;gap:12px;padding:0 16px;min-height:47px;flex:1;border-radius:17px;background-color:#323232b3;color:var(--dim)}
+.search input{min-width:0;flex:1;color:white;outline:0}
+::placeholder{color:var(--dim)}
+kbd{font:12px var(--code);padding:1px 7px;border:1px solid #ffffff30;border-radius:6px}
+#total{color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums}
+.sheet{padding:25px 26px 12px;border-radius:24px;overflow:hidden}
+.section-head{margin-bottom:21px;align-items:center}
+.section-head svg{height:20px;width:20px;color:var(--dim)}
+.section-head span{display:inline-flex;gap:8px;align-items:center;color:var(--dim);font-size:13px}
+table{border-collapse:collapse;width:100%;text-align:left}
+th{font-weight:550;color:var(--dim);font-size:12px;padding:8px 12px 12px 0}
+td{font:450 13px/1.6 var(--code);padding:17px 16px 17px 0;vertical-align:top;overflow-wrap:anywhere;white-space:pre-wrap;border-top:1px solid var(--line);color:#dedede}
+td:first-child{font-weight:620;color:white}
+td:last-child{padding-right:0}
+tr:hover td{background:#ffffff04}
+.whyexec td:first-child{width:144px}
+.whyexec td:first-child:before{content:"";display:inline-block;vertical-align:2px;width:7px;height:7px;box-shadow:0 0 0 1px #aaa;border-radius:50%;margin:0 15px 0 3px}
+.whyexec tr:last-child td:first-child:before{background:white;box-shadow:0 0 0 4px #ffffff1c}
+.gomissing td:nth-child(2){font-family:Jakarta;font-weight:600;color:#ccc}
+#empty{text-align:center;color:var(--dim);border-top:1px solid var(--line);padding:26px 12px}
+#clear{text-decoration:underline;text-underline-offset:3px;color:white}
+pre{padding:16px 18px;border-radius:14px;background:#181818;white-space:pre-wrap;font:13px/1.8 var(--code);overflow-wrap:anywhere;margin-bottom:14px}
+.sample{margin:24px 0 4px}
+.sample h2{font-size:16px}
+.sample .section-head{margin-bottom:8px}
+.sample button{font-size:13px}
+footer{color:var(--dim);font-size:12px;margin-top:22px}
+footer p{max-width:64ch}
+details{margin-top:20px;color:var(--dim);font-size:12px}
+details pre{margin-top:10px;line-height:1.5}
+@media(max-width:920px){
+ body{display:block;padding:12px}
+ aside{min-height:0;height:auto;position:static;flex-direction:row;align-items:center;gap:8px;padding:9px;border-radius:18px}
+ .brand{padding:0 6px;margin-right:auto;font-size:15px}
+ nav{display:flex;gap:3px}
+ .tail{margin:0;display:flex}
+ .tail small,.tail a,.tail button span{display:none}
+ main{padding:26px 6px}
+ .toolbar{margin-top:24px}
+ .sheet{padding:20px 19px 10px}
+}
+@media(max-width:650px){
+ .brand{gap:6px}.brand svg{width:22px}
+ nav button,.tail button{font-size:12px;padding:9px;gap:5px}
+ nav button svg,header button svg,kbd,.section-head>svg{display:none}
+ header,.section-head{gap:10px}
+ header button{padding:10px 12px;font-size:12px}
+ .context{font-size:12px}
+ .search{padding:0 12px;gap:6px}
+ .search input{font-size:16px}
+ .toolbar{gap:10px}
+ .sheet{border-radius:20px;padding:18px 16px 8px}
+ h2{font-size:17px}
+ .section-head{margin-bottom:15px}
+ table,tbody,tr,td,th{display:block}
+ thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+ tbody tr{border-top:1px solid var(--line);padding:11px 0}
+ td,td:first-child,.whyexec td:first-child{border:0;padding:3px 0;font-size:12px;width:auto}
+ td:not(:first-child):before{content:attr(data-column);display:block;font:500 11px Jakarta;color:var(--dim);margin:3px 0 5px}
+ .whyexec td:nth-child(2):before{display:none}
+ .whyexec td:nth-child(2){padding-left:25px}
+ footer{align-items:flex-start;gap:8px}
+ .sample button{font-size:12px;padding:9px}
+}
+@media print{
+ body{display:block;color:#111;background:white;padding:0}
+ aside,button,.toolbar,footer,details{display:none!important}
+ .glass,td,th,.context,td:first-child,pre{background:white;color:black!important;box-shadow:none}
+ main{padding:0}
+ tr{break-inside:avoid}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body class="{{.Tool}}">
+<aside class="glass">
+  <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="5"/><path d="m7 8 4 4-4 4m6-1h4"/></svg>{{.Tool}}</div>
+  <nav aria-label="View">
+    <button id="report" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 9h18m-12 0v12"/></svg>Report</button>
+    <button id="text" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 10h11M4 15h16M4 20h9"/></svg>Text</button>
+  </nav>
+  <div class="tail">
+    {{if .Demo}}<a href="https://github.com/XRS0/{{.Tool}}" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>View on GitHub</a>{{end}}
+    <button id="print" aria-label="Print report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7z"/></svg><span>Print report</span></button>
+    <small><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>{{if .Demo}}Demo data{{else}}Offline report{{end}}</small>
+  </div>
+</aside>
+<main>
+  <header><div><h1>{{.Title}}</h1><p class="context">{{.Context}}</p></div>
+  <button class="primary" id="save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3"/></svg>Save text</button></header>
+  <div class="toolbar"><label class="search glass"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.75"/><path d="m16 16 5 5"/></svg>
+    <input type="search" id="query" aria-label="Filter rows" placeholder="Filter rows" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
+    <span id="total" role="status">{{len .Rows}} rows</span></div>
+  <section class="sheet glass">
+    <div class="section-head"><h2>{{.Summary}}</h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14h4l3-9 4 14 3-9 2 4h2"/></svg></div>
+    <table aria-label="Report details">
+      <thead><tr>{{range .Columns}}<th scope="col">{{.}}</th>{{end}}</tr></thead>
+      <tbody>{{range .Rows}}<tr>{{range $i,$value:= .}}<td data-column="{{index $.Columns $i}}">{{$value}}</td>{{end}}</tr>{{end}}</tbody>
+    </table>
+    <p id="empty" hidden>No matching rows. <button id="clear">Clear filter</button></p>
+    {{if not .Rows}}<p id="empty-data">No rows to display.</p>{{end}}
+    <pre id="plain" hidden></pre>
+    {{if .Sample}}<div class="sample"><div class="section-head"><h2>Synthetic example</h2><button id="pair">Save JSONL</button></div><pre id="sample">{{.Sample}}</pre></div>{{end}}
+  </section>
+  <footer><p>{{if .Demo}}This example uses synthetic data.{{else}}This file may contain local names. Review it before sharing.{{end}} Save text exports visible rows.</p>{{if .Demo}}<a href="https://github.com/XRS0/{{.Tool}}/releases/latest" rel="noreferrer">Release</a>{{end}}</footer>
+  <details><summary>Font licenses</summary><pre>{{.Licenses}}</pre></details>
+</main>
+<script>
+const $ = id => document.getElementById(id)
+const table = document.querySelector('table')
+const rows = [...table.tBodies[0].rows]
+const toText = row => [...row.cells].map(c=>c.textContent).join('\t')
+const entries = rows.map(row=>({row,line:toText(row),key:toText(row).toLowerCase()}))
+const query = $('query')
+let textMode = false
+let visible = entries
+function refresh() {
+  const q = query.value.toLowerCase().trim()
+  visible = entries.filter(item=>{
+    item.row.hidden = !item.key.includes(q)
+    return !item.row.hidden
+  })
+  const count = visible.length
+  $('empty').hidden = !rows.length || count > 0
+  $('total').textContent = (q ? count+' of '+rows.length : count) + (rows.length===1 ? ' row' : ' rows')
+  $('plain').textContent = textMode ? textRows() : ''
+  $('plain').hidden = !textMode || !count
+  table.hidden = textMode || !count
+  $('report').setAttribute('aria-pressed',String(!textMode))
+  $('text').setAttribute('aria-pressed',String(textMode))
+}
+function textRows() {return [toText(table.tHead.rows[0]),...visible.map(item=>item.line)].join('\n')}
+function save(text,ext) {
+  const a=document.createElement('a')
+  const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}))
+  a.href=url
+  a.download=document.body.className+'.'+ext
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
+$('save').onclick=()=>save(['h1','.context','h2'].map(s=>document.querySelector(s).textContent).join('\n')+'\n\n'+textRows()+'\n','txt')
+if ($('pair')) $('pair').onclick=()=>save($('sample').textContent.trimEnd()+'\n','jsonl')
+$('print').onclick=()=>window.print()
+$('text').onclick=()=>{textMode=true;refresh()}
+$('report').onclick=()=>{textMode=false;refresh()}
+$('clear').onclick=()=>{query.value='';refresh();query.focus()}
+query.oninput=refresh
+document.addEventListener('keydown',e=>{
+  if (e.key==='/' && e.target!==query && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault()
+    query.focus()
+  }
+})
+if (matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) {
+  document.querySelectorAll('.glass').forEach(el=>el.addEventListener('pointermove',e=>{
+    const b=el.getBoundingClientRect()
+    el.style.setProperty('--mx',(e.clientX-b.left)+'px')
+    el.style.setProperty('--my',(e.clientY-b.top)+'px')
+  }))
+}
+refresh()
+</script>
+</body>
+</html>

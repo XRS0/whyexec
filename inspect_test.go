@@ -112,3 +112,26 @@ func TestDemo(t *testing.T) {
 		t.Fatal(buf.String())
 	}
 }
+
+func TestReportRetainsBlockingStep(t *testing.T) {
+	r := example().explain("poetry")
+	report := r.web(true)
+	if r.code != 1 || !report.Demo || report.Context != "poetry" {
+		t.Fatalf("incorrect trace: %+v", report)
+	}
+	if len(report.Rows) != 5 || report.Rows[4][0] != "blocked" || !strings.Contains(report.Rows[4][1], "python3.12") {
+		t.Fatalf("missing link failure: %v", report.Rows)
+	}
+	if !strings.Contains(report.Summary, "Broken interpreter") {
+		t.Fatal(report.Summary)
+	}
+}
+
+func TestRedirectedTraceIsPlain(t *testing.T) {
+	t.Setenv("TERM", "xterm-256color")
+	var out bytes.Buffer
+	rc := run([]string{"--demo"}, &out, io.Discard)
+	if rc != 0 || bytes.Contains(out.Bytes(), []byte{0x1b}) {
+		t.Errorf("exit %d: %q", rc, out.String())
+	}
+}

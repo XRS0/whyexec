@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"unicode"
 )
 
 const usage = `whyexec — trace a command without executing it
@@ -16,6 +17,8 @@ Usage:
   whyexec NAME
   whyexec ./path/to/script
   whyexec --demo
+  whyexec --html NAME > report.html
+  whyexec --demo --html > example.html
 
 Searches PATH for names and follows symlinks, #! and /usr/bin/env NAME.
 Use -- before a name starting with a dash.
@@ -24,14 +27,20 @@ Exit: 0 no obvious problem, 1 broken chain, 2 unknown format or input error.
 
 // A path read from a script may contain terminal control characters.
 func visible(s string) string {
-	q := strconv.Quote(s)
-	return q[1 : len(q)-1]
+	for _, r := range s {
+		if !unicode.IsPrint(r) {
+			q := strconv.Quote(s)
+			return q[1 : len(q)-1]
+		}
+	}
+	return s
 }
 
 func run(args []string, out, errOut io.Writer) int {
 	fs := flag.NewFlagSet("whyexec", flag.ContinueOnError)
 	fs.SetOutput(errOut)
 	fs.Usage = func() { fmt.Fprint(errOut, usage) }
+	html := fs.Bool("html", false, "write a standalone HTML report to stdout")
 	demo := fs.Bool("demo", false, "show a synthetic broken Python launcher")
 	if err := fs.Parse(args); err != nil {
 		if err == flag.ErrHelp {
@@ -39,21 +48,34 @@ func run(args []string, out, errOut io.Writer) int {
 		}
 		return 2
 	}
-	if *demo {
-		if fs.NArg() != 0 {
-			fs.Usage()
-			return 2
-		}
-		fmt.Fprintln(out, "DEMO  ·  after a Python upgrade")
-		example().trace("poetry", out)
-		return 0
-	}
-	if fs.NArg() != 1 || fs.Arg(0) == "" {
+	if (*demo && fs.NArg() != 0) || (!*demo && (fs.NArg() != 1 || fs.Arg(0) == "")) {
 		fs.Usage()
 		return 2
 	}
-	path, _ := os.LookupEnv("PATH")
-	return inspector{dirs: filepath.SplitList(path), probe: probeFile}.trace(fs.Arg(0), out)
+	name := fs.Arg(0)
+	in := inspector{dirs: filepath.SplitList(os.Getenv("PATH")), probe: probeFile}
+	if *demo {
+		in = example()
+		name = "poetry"
+	}
+	if *html {
+		result := in.explain(name)
+		if err := writeHTML(out, result.web(*demo)); err != nil {
+			fmt.Fprintln(errOut, "whyexec:", err)
+			return 2
+		}
+		if *demo {
+			return 0
+		}
+		return result.code
+	}
+	if *demo {
+		style := terminalStyle(out)
+		fmt.Fprintf(out, "%sDEMO  ·  after a Python upgrade%s\n", style.gray, style.reset)
+		in.trace(name, out)
+		return 0
+	}
+	return in.trace(name, out)
 }
 
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }

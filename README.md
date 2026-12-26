@@ -8,16 +8,33 @@ The script is right there. Your shell says “No such file or directory.” Whic
 
 ![A Python launcher trace ends at a missing interpreter](assets/demo.gif)
 
+[Open the interactive report](https://xrs0.github.io/whyexec/) · [Download binaries](https://github.com/XRS0/whyexec/releases/latest)
+
 ## Install
 
 [Download a release binary](https://github.com/XRS0/whyexec/releases/latest) or install with Go 1.23 or later on macOS or Linux.
 
 ```sh
-go install github.com/XRS0/whyexec@v0.1.0
+go install github.com/XRS0/whyexec@v0.2.0
 whyexec --demo
 ```
 
 From a source checkout, use `go build -o whyexec .` and `./whyexec --demo`.
+
+## Offline report
+
+```sh
+whyexec --demo --html > demo.html
+whyexec --html ./scripts/start > report.html
+```
+
+Open the file in a browser. Press `/` to filter rows, switch between the table and text, or save the visible results. The report embeds its own styles, scripts and [fonts](assets/FONTS.txt). It runs offline without a local server.
+
+Try filtering for `python` to isolate the interpreter chain. A real report includes local paths and may contain your username.
+
+The usual exit codes still apply. A finding can produce a complete report and a nonzero exit code. Review the contents before sharing. Terminal emphasis on macOS and Linux respects `NO_COLOR` and is disabled when output is redirected.
+
+[![Interactive report with a searchable table](assets/report.png)](https://xrs0.github.io/whyexec/)
 
 ## A broken launcher
 
