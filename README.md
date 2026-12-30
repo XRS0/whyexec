@@ -2,7 +2,7 @@
 
 <h3 align="center">Which copy of the command did your shell find?</h3>
 
-<p align="center"><strong><a href="https://xrs0.github.io/whyexec/">Open report</a></strong> &nbsp; · &nbsp; <a href="#install">Install</a> &nbsp; · &nbsp; <a href="examples/path-order.json">Sample JSON</a> &nbsp; · &nbsp; <a href="https://github.com/XRS0/whyexec/releases/latest">Binaries</a> &nbsp; · &nbsp; <a href="https://github.com/XRS0/whyexec/releases/tag/v0.3.0">v0.3.0</a></p>
+<p align="center"><strong><a href="https://xrs0.github.io/whyexec/">Open report</a></strong> &nbsp; · &nbsp; <a href="https://github.com/XRS0/whyexec/releases/download/v0.3.0/whyexec.html">Offline HTML</a> &nbsp; · &nbsp; <a href="#install">Install</a> &nbsp; · &nbsp; <a href="examples/path-order.json">Sample JSON</a> &nbsp; · &nbsp; <a href="https://github.com/XRS0/whyexec/releases/tag/v0.3.0">Binaries v0.3.0</a></p>
 
 A script can exist and still fail with “No such file or directory.” Follow PATH, symlinks and the shebang to the missing interpreter without running the script.
 
