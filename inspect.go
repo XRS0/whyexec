@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"errors"
 	"fmt"
@@ -118,29 +119,49 @@ func (in inspector) follow(path string) candidate {
 	}
 }
 
-// Inspect the first executable on PATH. Only show an unusable entry if
-// no later executable wins the search.
-func (in inspector) find(name string) candidate {
+// search retains meaningful rejections so a broken link or non-executable
+// can be diagnosed. An ordinary absent entry contributes no evidence.
+func (in inspector) search(name string, all bool) ([]match, int) {
 	if strings.ContainsRune(name, '/') {
-		return in.follow(name)
+		return []match{{source: name, candidate: in.follow(name), selection: "explicit"}}, 0
 	}
-	var rejected *candidate
-	for _, dir := range in.dirs {
+	var hits []match
+	chosen := -1
+	for i, dir := range in.dirs {
 		if dir == "" {
 			dir = "."
 		}
-		c := in.follow(strings.TrimSuffix(dir, "/") + "/" + name)
+		path := strings.TrimSuffix(dir, "/") + "/" + name
+		c := in.follow(path)
+		if c.absent && len(c.links) == 0 {
+			continue
+		}
+		hit := match{source: path, position: i + 1, candidate: c, selection: "skipped"}
 		if c.problem == "" {
-			return c
+			hit.selection = "shadowed"
+			if chosen < 0 {
+				chosen = len(hits)
+				hit.selection = "selected"
+			}
 		}
-		if rejected == nil && (!c.absent || len(c.links) > 0) {
-			rejected = &c
+		hits = append(hits, hit)
+		if !all && chosen >= 0 {
+			break
 		}
 	}
-	if rejected != nil {
-		return *rejected
+	if len(hits) == 0 {
+		return []match{{source: name, candidate: candidate{path: name, absent: true, problem: "not found on PATH"}, selection: "missing"}}, 0
 	}
-	return candidate{path: name, absent: true, problem: "not found on PATH"}
+	// The first rejection explains the command failure if no entry won.
+	if chosen < 0 {
+		chosen = 0
+	}
+	return hits, chosen
+}
+
+func (in inspector) find(name string) candidate {
+	matches, i := in.search(name, false)
+	return matches[i].candidate
 }
 
 type traceStep struct {
@@ -156,7 +177,14 @@ type traceResult struct {
 
 func (in inspector) trace(name string, out io.Writer) int {
 	r := in.explain(name)
-	style := terminalStyle(out)
+	if r.writeTrace(out, terminalStyle(out)) != nil {
+		return 2
+	}
+	return r.code
+}
+
+func (r traceResult) writeTrace(dest io.Writer, style ink) error {
+	out := bufio.NewWriter(dest)
 	fmt.Fprintf(out, "%swhyexec%s  %s\n", style.bold, style.reset, r.name)
 	for depth, step := range r.steps {
 		tone := style.gray
@@ -166,7 +194,7 @@ func (in inspector) trace(name string, out io.Writer) int {
 		fmt.Fprintf(out, "  %s%s↳ %-10s%s %s\n", strings.Repeat("  ", depth), tone, step.kind, style.reset, step.detail)
 	}
 	fmt.Fprintf(out, "\n%s%s%s\n", style.bold, r.summary, style.reset)
-	return r.code
+	return out.Flush()
 }
 
 func (r traceResult) web(demo bool) webReport {
@@ -183,6 +211,12 @@ func (r traceResult) web(demo bool) webReport {
 // The environment launcher is a side branch: check the launcher itself
 // before looking for the program it would dispatch to.
 func (in inspector) explain(name string) traceResult {
+	return in.explainCandidate(name, in.find(name))
+}
+
+// Start with the object selected during lookup. Interpreter dispatches get
+// their own normal first-match lookup, even in --all mode.
+func (in inspector) explainCandidate(name string, c candidate) traceResult {
 	result := traceResult{name: visible(name)}
 	line := func(kind, detail string) { result.steps = append(result.steps, traceStep{kind, detail}) }
 	finish := func(code int, msg string) traceResult {
@@ -195,7 +229,6 @@ func (in inspector) explain(name string) traceResult {
 	interpreter := false
 	envProgram := ""
 	for {
-		c := in.find(name)
 		for _, link := range c.links {
 			remaining--
 			if remaining < 0 {
@@ -254,6 +287,7 @@ func (in inspector) explain(name string) traceResult {
 		}
 		name, envProgram = s.path, s.program
 		interpreter = true
+		c = in.find(name)
 	}
 }
 

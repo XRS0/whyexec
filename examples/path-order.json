@@ -1,0 +1,76 @@
+{
+    "schema": "whyexec/v1",
+    "demo": true,
+    "command": "poetry",
+    "all": true,
+    "status": "broken",
+    "entries": [
+        {
+            "position": 1,
+            "source": "/home/demo/.local/bin/poetry",
+            "selection": "selected",
+            "status": "broken",
+            "summary": "Broken interpreter: python3.12 is missing.",
+            "steps": [
+                {
+                    "kind": "symlink",
+                    "detail": "/home/demo/.local/bin/poetry \u2192 /home/demo/.local/share/uv/tools/poetry/bin/poetry"
+                },
+                {
+                    "kind": "executable",
+                    "detail": "/home/demo/.local/share/uv/tools/poetry/bin/poetry"
+                },
+                {
+                    "kind": "shebang",
+                    "detail": "/home/demo/.local/share/uv/tools/poetry/bin/python"
+                },
+                {
+                    "kind": "symlink",
+                    "detail": "/home/demo/.local/share/uv/tools/poetry/bin/python \u2192 /opt/python/3.12/bin/python3.12"
+                },
+                {
+                    "kind": "blocked",
+                    "detail": "/opt/python/3.12/bin/python3.12  \u00b7  missing"
+                }
+            ]
+        },
+        {
+            "position": 2,
+            "source": "/srv/tools/poetry",
+            "selection": "skipped",
+            "status": "broken",
+            "summary": "Broken command: execute access denied.",
+            "steps": [
+                {
+                    "kind": "blocked",
+                    "detail": "/srv/tools/poetry  \u00b7  execute access denied"
+                }
+            ]
+        },
+        {
+            "position": 3,
+            "source": "/usr/bin/poetry",
+            "selection": "shadowed",
+            "status": "ok",
+            "summary": "No obvious path or interpreter problem.",
+            "steps": [
+                {
+                    "kind": "executable",
+                    "detail": "/usr/bin/poetry"
+                },
+                {
+                    "kind": "shebang",
+                    "detail": "/usr/bin/python3"
+                },
+                {
+                    "kind": "executable",
+                    "detail": "/usr/bin/python3"
+                },
+                {
+                    "kind": "format",
+                    "detail": "ELF"
+                }
+            ]
+        }
+    ]
+}

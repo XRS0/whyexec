@@ -1,30 +1,61 @@
-![A launcher linked to a missing interpreter](assets/cover.webp)
+[![whyexec — An expedition rover follows a path along the rim of a volcanic canyon](assets/cover.webp)](https://xrs0.github.io/whyexec/)
 
-# whyexec
+<h3 align="center">Which copy of the command did your shell find?</h3>
 
-The script is right there. Your shell says “No such file or directory.” Which file is missing?
+<p align="center"><strong><a href="https://xrs0.github.io/whyexec/">Open report</a></strong> &nbsp; · &nbsp; <a href="#install">Install</a> &nbsp; · &nbsp; <a href="examples/path-order.json">Sample JSON</a> &nbsp; · &nbsp; <a href="https://github.com/XRS0/whyexec/releases/latest">Binaries</a> &nbsp; · &nbsp; <a href="https://github.com/XRS0/whyexec/releases/tag/v0.3.0">v0.3.0</a></p>
 
-**whyexec** walks from a command name through symlinks and interpreter lines. It reads file metadata and a bounded header without executing the command.
+A script can exist and still fail with “No such file or directory.” Follow PATH, symlinks and the shebang to the missing interpreter without running the script.
 
-![A Python launcher trace ends at a missing interpreter](assets/demo.gif)
-
-[Open the interactive report](https://xrs0.github.io/whyexec/) · [Download binaries](https://github.com/XRS0/whyexec/releases/latest)
+[![Three launchers in PATH. The selected copy points to a missing interpreter and shadows a working copy.](assets/terminal.gif)](https://xrs0.github.io/whyexec/)
 
 ## Install
 
 [Download a release binary](https://github.com/XRS0/whyexec/releases/latest) or install with Go 1.23 or later on macOS or Linux.
 
 ```sh
-go install github.com/XRS0/whyexec@v0.2.0
-whyexec --demo
+go install github.com/XRS0/whyexec@v0.3.0
+whyexec --demo --all
 ```
 
 From a source checkout, use `go build -o whyexec .` and `./whyexec --demo`.
 
+## Which copy wins?
+
+A stale launcher can still have execute permission. Moving a working copy later in PATH will not fix the first copy's missing interpreter. Print every candidate and compare them before changing anything.
+
+```sh
+whyexec --demo --all
+whyexec --all poetry
+whyexec --path "$HOME/.local/bin:/usr/bin" --all poetry
+```
+
+The demo traces three launchers on a synthetic filesystem.
+
+| PATH position | Selection | Finding |
+| --- | --- | --- |
+| 1 | selected | The launcher is executable. Its interpreter is missing. |
+| 2 | skipped | The file lacks execute permission. |
+| 3 | shadowed | The interpreter chain resolves to an ELF header. |
+
+`--path` replaces the search path for this invocation only, including the lookup behind `/usr/bin/env NAME`. Empty segments represent the current directory. An unset PATH supplies no search directories. Use a slash to inspect an explicit path instead.
+
+`--all` preserves repeated entries and their one-based positions, leaving gaps for absent files. It expands the initial command only. Interpreters keep ordinary first-match behavior. The selected entry controls the exit code, even when a later copy has a clean trace. When no entry qualifies, the first rejection explains the failure. If no files match, the report contains one missing result.
+
+## JSON for scripts
+
+```sh
+whyexec --demo --all --json > trace.json
+jq -r '.entries[] | [.selection, .status, .source] | @tsv' trace.json
+```
+
+The [complete sample](examples/path-order.json) shows the `whyexec/v1` document. Each entry includes its source, selection, status, summary and ordered steps. The position is present for PATH hits. The top-level status is `ok`, `broken` or `unknown`. The demo exits successfully while preserving its simulated `broken` status in the report.
+
+Treat paths and step details as diagnostic strings. Non-printable characters are escaped for display. Choose either `--json` or `--html` and put flags before the command name.
+
 ## Offline report
 
 ```sh
-whyexec --demo --html > demo.html
+whyexec --demo --all --html > demo.html
 whyexec --html ./scripts/start > report.html
 ```
 
